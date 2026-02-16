@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Content Mogul App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styling for scrollbar hiding */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* Smooth fade in for cards */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans p-4 md:p-8 min-h-screen">
+
+    <div class="max-w-7xl mx-auto space-y-8">
+        
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-extrabold tracking-tight flex items-center gap-2 text-slate-900">
+                    <!-- Layers Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-600"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                    Content<span class="text-indigo-600">Mogul</span>
+                </h1>
+                <p class="text-slate-500 mt-1" id="stats-display">
+                    Select, Copy, Execute. Loading...
+                </p>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex flex-col lg:flex-row gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-200 sticky top-4 z-10 backdrop-blur-sm bg-opacity-95">
+            <!-- Search -->
+            <div class="relative flex-1">
+                <div class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                    <!-- Search Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </div>
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Search concepts, keywords, hashtags..."
+                    class="w-full pl-10 pr-4 py-3 rounded-lg bg-slate-100 border-none focus:ring-2 focus:ring-indigo-500 outline-none transition-all placeholder:text-slate-400 text-slate-900"
+                />
+            </div>
+
+            <!-- Theme Filter -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-2 lg:pb-0 no-scrollbar">
+                <div class="text-slate-400 flex-shrink-0">
+                    <!-- Filter Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                </div>
+                <div class="flex gap-2" id="theme-filters">
+                    <!-- Filter buttons injected via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Grid -->
+        <div id="content-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Cards injected via JS -->
+        </div>
+
+        <!-- Empty State (Hidden by default) -->
+        <div id="empty-state" class="hidden py-20 text-center text-slate-400">
+            <p class="text-xl font-medium">No content matches your filters.</p>
+            <button onclick="resetFilters()" class="mt-4 text-indigo-600 hover:underline font-medium">Clear Filters</button>
+        </div>
+
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- DATA ---
+        const contentData = [
+          {
+            id: 1,
+            theme: "Business",
+            visual: "Close up of a contract being signed.",
+            verbiage: "\"In business, you don't get what you deserve, you get what you negotiate. If you're afraid to ask, the answer is already no.\"",
+            caption: "Ask for it. 📄 #Negotiation #Business"
+          },
+          {
+            id: 2,
+            theme: "Character",
+            visual: "Putting on a blazer, fixing collar.",
+            verbiage: "\"Discipline is doing what you hate to do, but doing it like you love it. That’s the difference between a amateur and a professional.\"",
+            caption: "Be a pro. 👔 #Discipline #Mindset"
+          },
+          {
+            id: 3,
+            theme: "Fitness",
+            visual: "Lacing up running shoes at dawn.",
+            verbiage: "\"The morning doesn't start when the sun comes up. It starts when you get up. Beat the sun. That’s the first victory of the day.\"",
+            caption: "Win the morning. ☀️ #Fitness #5AMClub"
+          },
+          {
+            id: 4,
+            theme: "Finance",
+            visual: "Dropping a coin into a piggy bank (slow mo).",
+            verbiage: "\"Saving is defense. Investing is offense. You can't win the championship just playing defense. You have to score.\"",
+            caption: "Play offense. 💰 #Finance #Investing"
+          },
+          {
+            id: 5,
+            theme: "Fusion",
+            visual: "Clinking coffee cups in a meeting.",
+            verbiage: "\"Networking isn't about collecting contacts. It's about planting relationships. Water them, or they will die.\"",
+            caption: "Plant seeds. 🌱 #Relationships #Fusion"
+          },
+          {
+            id: 6,
+            theme: "Fun",
+            visual: "Driving a convertible or boat.",
+            verbiage: "\"If you grind 24/7, you will break. You need to unplug to recharge. Fun isn't a distraction, it's fuel.\"",
+            caption: "Recharge the machine. 🔋 #Fun #Balance"
+          },
+          {
+            id: 7,
+            theme: "Character",
+            visual: "Walking against the wind/elements.",
+            verbiage: "\"Resilience. It’s not about how hard you hit. It’s about how hard you can get hit and keep moving forward. Keep moving.\"",
+            caption: "Keep moving. 🌬️ #Resilience #Strength"
+          },
+          {
+            id: 8,
+            theme: "Business",
+            visual: "Typing on a phone in a luxury lobby.",
+            verbiage: "\"Response time is currency. In a world of instant gratification, speed is trust. If you make them wait, you make them wander.\"",
+            caption: "Speed is trust. 📱 #Service #RealEstate"
+          },
+          {
+            id: 9,
+            theme: "Fulfillment",
+            visual: "Helping someone up/volunteer work B-roll.",
+            verbiage: "\"Success is impressive. Significance is impactful. Success is for you. Significance is for others. Aim for significance.\"",
+            caption: "Be significant. 🤝 #Purpose #Fulfillment"
+          },
+          {
+            id: 10,
+            theme: "Fitness",
+            visual: "Dripping sweat on the floor.",
+            verbiage: "\"Sweat is just your fat crying. Let it cry. You are building the version of yourself that can handle the weight of your dreams.\"",
+            caption: "Let it cry. 💧 #FitnessMotivation"
+          },
+          {
+            id: 11,
+            theme: "Family",
+            visual: "Setting a dinner table.",
+            verbiage: "\"The most important boardroom is the dining room table. Don't lead a company and fail to lead your family.\"",
+            caption: "Lead at home. 🍽️ #FamilyFirst #Leadership"
+          },
+          {
+            id: 12,
+            theme: "Business",
+            visual: "Looking at a skyscraper from below.",
+            verbiage: "\"Real Estate is the only industry where you can literally reshape the skyline of a city. Take pride in that. We build the world.\"",
+            caption: "We build the world. 🏙️ #RealEstate #Pride"
+          },
+          {
+            id: 13,
+            theme: "Faith",
+            visual: "Light shining through clouds.",
+            verbiage: "\"When you worry, you're betting against yourself. When you have faith, you're betting on God. Change your wager.\"",
+            caption: "Bet on God. ☁️ #Faith #Belief"
+          },
+          {
+            id: 14,
+            theme: "Character",
+            visual: "Straightening a tie.",
+            verbiage: "\"Standards. You get what you tolerate. If you tolerate mediocrity in your team, you become mediocre. Raise the standard.\"",
+            caption: "Raise the bar. 📏 #Standards #Excellence"
+          },
+          {
+            id: 15,
+            theme: "Business",
+            visual: "Handing over keys (POV).",
+            verbiage: "\"Closing isn't the end of the deal. It's the beginning of the relationship. That client is your next referral source. Treat them like gold.\"",
+            caption: "It's just the beginning. 🔑 #Sales #Referrals"
+          },
+          {
+            id: 16,
+            theme: "Finance",
+            visual: "Looking at a credit card statement.",
+            verbiage: "\"Bad debt buys liabilities. Good debt buys assets. Know the difference before you swipe.\"",
+            caption: "Know the difference. 💳 #FinancialLiteracy"
+          },
+          {
+            id: 17,
+            theme: "Fitness",
+            visual: "Jumping rope (rhythmic).",
+            verbiage: "\"Consistency creates momentum. Momentum creates success. You don't need to be extreme, you just need to be consistent.\"",
+            caption: "Just show up. 🔄 #Consistency #Health"
+          },
+          {
+            id: 18,
+            theme: "Fusion",
+            visual: "Two people laughing/talking.",
+            verbiage: "\"Listen twice as much as you speak. That's why you have two ears and one mouth. The best closers are the best listeners.\"",
+            caption: "Listen to close. 👂 #SalesTips #Fusion"
+          },
+          {
+            id: 19,
+            theme: "Character",
+            visual: "Checking a reflection in a window.",
+            verbiage: "\"Integrity is what you do when no one is watching. The faceless work leads to the public victory.\"",
+            caption: "Who are you in the dark? 🌑 #Integrity"
+          },
+          {
+            id: 20,
+            theme: "Business",
+            visual: "Organizing a messy desk to clean.",
+            verbiage: "\"Clutter in your environment creates clutter in your mind. Clean your space. Clear your head. Execute.\"",
+            caption: "Clear space, clear mind. 🧹 #Productivity"
+          },
+          {
+            id: 21,
+            theme: "Fun",
+            visual: "Golf swing or tennis serve.",
+            verbiage: "\"Play. It unlocks creativity. Some of my best business ideas didn't come in the office, they came on the course.\"",
+            caption: "Play to win. ⛳ #Creativity #Fun"
+          },
+          {
+            id: 22,
+            theme: "Fulfillment",
+            visual: "Standing on a stage (rear view).",
+            verbiage: "\"Your story is your superpower. Don't hide your struggles. Your scars are proof that you survived. Share them.\"",
+            caption: "Own your story. 🎤 #Storytelling #Mogul"
+          },
+          {
+            id: 23,
+            theme: "Fitness",
+            visual: "Drinking a green smoothie.",
+            verbiage: "\"Garbage in, garbage out. You can't out-train a bad diet. Feed the machine premium fuel.\"",
+            caption: "Respect the machine. 🥤 #Nutrition #Health"
+          },
+          {
+            id: 24,
+            theme: "Faith",
+            visual: "Walking through a forest path.",
+            verbiage: "\"God rarely gives you the whole map. He gives you the next step. Take the step in faith, and the next one will appear.\"",
+            caption: "Take the step. 🌲 #Faith #Trust"
+          },
+          {
+            id: 25,
+            theme: "Business",
+            visual: "Detailed shot of a luxury watch mechanism.",
+            verbiage: "\"Precision. In luxury, ‘good enough’ is not good enough. It has to be perfect. The details are the differentiator.\"",
+            caption: "Precision matters. ⌚ #Luxury #Details"
+          },
+          {
+            id: 26,
+            theme: "Family",
+            visual: "Reading a book to a child (POV).",
+            verbiage: "\"Time is the only asset you can't get back. Spend it on the people who matter most. When it's gone, it's gone.\"",
+            caption: "Spend it wisely. ⏳ #Family #Time"
+          },
+          {
+            id: 27,
+            theme: "Character",
+            visual: "Walking into a gym.",
+            verbiage: "\"Motivation gets you started. Habit keeps you going. Stop looking for motivation and start building habits.\"",
+            caption: "Build the habit. 🏋️‍♂️ #Habits #Success"
+          },
+          {
+            id: 28,
+            theme: "Finance",
+            visual: "Calculator showing a percentage.",
+            verbiage: "\"Compound interest is the 8th wonder of the world. In money, and in effort. Small actions, compounded daily, equal massive results.\"",
+            caption: "Compound your effort. 📈 #Growth #Finance"
+          },
+          {
+            id: 29,
+            theme: "Fusion",
+            visual: "Group of people brainstorming.",
+            verbiage: "\"Collaboration over competition. You can go fast alone, but you can go further together. Build your squad.\"",
+            caption: "Go further. 👥 #Teamwork #Fusion"
+          },
+          {
+            id: 30,
+            theme: "Business",
+            visual: "Swiping on a tablet.",
+            verbiage: "\"Data doesn't lie. Emotions do. When making a business decision, look at the numbers, not your feelings.\"",
+            caption: "Trust the data. 📊 #BusinessIntelligence"
+          },
+          {
+            id: 31,
+            theme: "Character",
+            visual: "Looking at the horizon.",
+            verbiage: "\"Patience. You can't rush the harvest. You plant, you water, you wait. Trust the season you are in.\"",
+            caption: "Trust the season. 🌾 #Patience #Mindset"
+          },
+          {
+            id: 32,
+            theme: "Fitness",
+            visual: "Stretching.",
+            verbiage: "\"Flexibility. If you are too rigid, you will break. In the gym and in life. Learn to bend so you don't snap.\"",
+            caption: "Bend, don't break. 🧘‍♂️ #Mobility #Adaptability"
+          },
+          {
+            id: 33,
+            theme: "Fun",
+            visual: "A nice meal being served.",
+            verbiage: "\"Celebrate the wins. Small wins, big wins. If you don't celebrate, your brain forgets why you're working so hard.\"",
+            caption: "Cheers to the wins. 🥂 #Celebration #Fun"
+          },
+          {
+            id: 34,
+            theme: "Fulfillment",
+            visual: "Writing a thank you card.",
+            verbiage: "\"Gratitude is the antidote to fear. You can't be grateful and fearful at the same time. Choose gratitude.\"",
+            caption: "Choose gratitude. ✍️ #Mindset #Fulfillment"
+          },
+          {
+            id: 35,
+            theme: "Business",
+            visual: "Camera lens focusing.",
+            verbiage: "\"Focus. The sun's rays do not burn until brought to a focus. Stop scattering your energy. Pick one target and burn through.\"",
+            caption: "Laser focus. 🔍 #Focus #Business"
+          },
+          {
+            id: 36,
+            theme: "Faith",
+            visual: "Hands folded.",
+            verbiage: "\"Pray as if it depends on God. Work as if it depends on you. That is the winning formula.\"",
+            caption: "Pray + Work. 🙏 #Faith #Hustle"
+          },
+          {
+            id: 37,
+            theme: "Character",
+            visual: "Walking up stairs (feet only).",
+            verbiage: "\"There is no elevator to success. You have to take the stairs. And sometimes, you have to carry the load.\"",
+            caption: "Take the stairs. 👟 #Grind #Success"
+          },
+          {
+            id: 38,
+            theme: "Finance",
+            visual: "Looking at a budget app.",
+            verbiage: "\"A budget isn't a restriction. It's a permission slip. It tells your money where to go so you don't wonder where it went.\"",
+            caption: "Tell your money where to go. 📉 #Budget #Finance"
+          },
+          {
+            id: 39,
+            theme: "Family",
+            visual: "Phone screen: \"Mom calling\".",
+            verbiage: "\"Answer the call. No deal is more important than the people who supported you before you had any deals.\"",
+            caption: "Pick up. 📞 #Family #Priorities"
+          },
+          {
+            id: 40,
+            theme: "Fitness",
+            visual: "Deadlift setup.",
+            verbiage: "\"Pick up heavy things. Put them down. Repeat. Life is going to be heavy. Train for it.\"",
+            caption: "Train for life. 🏋️‍♂️ #Strength #Resilience"
+          },
+          {
+            id: 41,
+            theme: "Business",
+            visual: "Modern office architecture.",
+            verbiage: "\"Your environment dictates your performance. If your office inspires you, your work will be inspired. Upgrade your surroundings.\"",
+            caption: "Upgrade your view. 🏢 #Environment #Success"
+          },
+          {
+            id: 42,
+            theme: "Fusion",
+            visual: "Text message \"Thank you\".",
+            verbiage: "\"The power of 'Thank You'. Two words that can open more doors than a master key. Be generous with your appreciation.\"",
+            caption: "Say thank you. 💬 #Gratitude #Networking"
+          },
+          {
+            id: 43,
+            theme: "Character",
+            visual: "Washing face with water.",
+            verbiage: "\"Clarity. You can't hit a target you can't see. Wipe the mirror. Get clear on what you want.\"",
+            caption: "Get clear. 💧 #Vision #Goals"
+          },
+          {
+            id: 44,
+            theme: "Fun",
+            visual: "Dancing/Music visualization.",
+            verbiage: "\"Don't take yourself so seriously. Take the work seriously, but have fun with yourself. Loosen up.\"",
+            caption: "Loosen up. 🎶 #Vibe #Fun"
+          },
+          {
+            id: 45,
+            theme: "Business",
+            visual: "Analyzing a blueprint.",
+            verbiage: "\"Plan your work. Work your plan. Winging it is not a strategy. It's a recipe for disaster.\"",
+            caption: "Have a plan. 🗺️ #Strategy #Business"
+          },
+          {
+            id: 46,
+            theme: "Fulfillment",
+            visual: "Looking at a diploma/award.",
+            verbiage: "\"Accomplishments are nice. But who did you become to get them? The trophy collects dust. The character lasts forever.\"",
+            caption: "Character > Trophies. 🏆 #Growth #Fulfillment"
+          },
+          {
+            id: 47,
+            theme: "Fitness",
+            visual: "Checking heart rate monitor.",
+            verbiage: "\"Listen to your body. It whispers before it screams. Don't wait for the injury to take a rest day.\"",
+            caption: "Listen closely. ❤️ #Health #Recovery"
+          },
+          {
+            id: 48,
+            theme: "Faith",
+            visual: "Sunrise.",
+            verbiage: "\"New mercies every morning. Yesterday’s failures are gone. Today is a blank canvas. Paint something great.\"",
+            caption: "Blank canvas. 🌅 #Faith #NewStart"
+          },
+          {
+            id: 49,
+            theme: "Finance",
+            visual: "Hand putting cash in wallet.",
+            verbiage: "\"Cash flow is King. Equity is Queen. You need both to build the kingdom.\"",
+            caption: "Build the kingdom. 💵 #RealEstate #Finance"
+          },
+          {
+            id: 50,
+            theme: "Character",
+            visual: "Fastening a helmet/safety gear.",
+            verbiage: "\"Preparation prevents poor performance. You don't rise to the occasion, you fall to the level of your training.\"",
+            caption: "Train hard. ⛑️ #Preparation #Mogul"
+          }
+        ];
+
+        // --- ICONS (Inline SVG Strings) ---
+        const Icons = {
+            image: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>`,
+            mic: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>`,
+            type: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>`,
+            copy: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`,
+            check: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`
+        };
+
+        // --- STATE & DOM ---
+        let state = {
+            searchTerm: "",
+            selectedTheme: "All"
+        };
+        
+        const grid = document.getElementById('content-grid');
+        const themeContainer = document.getElementById('theme-filters');
+        const searchInput = document.getElementById('search-input');
+        const statsDisplay = document.getElementById('stats-display');
+        const emptyState = document.getElementById('empty-state');
+        const themes = ["All", ...new Set(contentData.map(item => item.theme))];
+
+        // --- HELPERS ---
+        function getThemeColor(theme) {
+            switch(theme.toLowerCase()) {
+                case 'business': return 'bg-blue-100 text-blue-800';
+                case 'character': return 'bg-purple-100 text-purple-800';
+                case 'fitness': return 'bg-red-100 text-red-800';
+                case 'finance': return 'bg-green-100 text-green-800';
+                case 'fusion': return 'bg-orange-100 text-orange-800';
+                case 'fun': return 'bg-pink-100 text-pink-800';
+                case 'faith': return 'bg-amber-100 text-amber-800';
+                case 'fulfillment': return 'bg-teal-100 text-teal-800';
+                case 'family': return 'bg-indigo-100 text-indigo-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderFilters() {
+            themeContainer.innerHTML = themes.map(theme => `
+                <button
+                    onclick="setTheme('${theme}')"
+                    class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                        state.selectedTheme === theme 
+                        ? 'bg-slate-900 text-white shadow-md' 
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }"
+                >
+                    ${theme}
+                </button>
+            `).join('');
+        }
+
+        function createCardHTML(item) {
+            return `
+            <div class="fade-in bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col gap-5 hover:shadow-md transition-shadow">
+                <div class="flex justify-between items-start">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${getThemeColor(item.theme)}">
+                        ${item.theme}
+                    </span>
+                    <span class="text-xs text-slate-400 font-mono">#${item.id}</span>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Visual -->
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-2 text-slate-500 text-xs uppercase font-bold tracking-wide">
+                            ${Icons.image}
+                            <span>Creative Visual</span>
+                        </div>
+                        <p class="text-slate-800 italic font-medium">${item.visual}</p>
+                        <button onclick="copyText(this, '${item.visual.replace(/'/g, "\\'")}', 'Copy Visual')" class="copy-btn flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-200 w-full bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700">
+                            ${Icons.copy} Copy Visual
+                        </button>
+                    </div>
+
+                    <div class="border-t border-slate-100 my-2"></div>
+
+                    <!-- Verbiage -->
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-2 text-slate-500 text-xs uppercase font-bold tracking-wide">
+                            ${Icons.mic}
+                            <span>Audio Script</span>
+                        </div>
+                        <p class="text-slate-700 leading-relaxed text-sm bg-slate-50 p-3 rounded-md border border-slate-100">
+                            ${item.verbiage}
+                        </p>
+                        <button onclick="copyText(this, '${item.verbiage.replace(/'/g, "\\'")}', 'Copy Script')" class="copy-btn flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-200 w-full bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700">
+                            ${Icons.copy} Copy Script
+                        </button>
+                    </div>
+
+                    <div class="border-t border-slate-100 my-2"></div>
+
+                    <!-- Caption -->
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-2 text-slate-500 text-xs uppercase font-bold tracking-wide">
+                            ${Icons.type}
+                            <span>Caption</span>
+                        </div>
+                        <p class="text-blue-600 text-sm font-medium">${item.caption}</p>
+                        <button onclick="copyText(this, '${item.caption.replace(/'/g, "\\'")}', 'Copy Caption')" class="copy-btn flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-200 w-full bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700">
+                            ${Icons.copy} Copy Caption
+                        </button>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderGrid() {
+            const filteredData = contentData.filter(item => {
+                const matchesSearch = 
+                    item.visual.toLowerCase().includes(state.searchTerm.toLowerCase()) ||
+                    item.verbiage.toLowerCase().includes(state.searchTerm.toLowerCase()) ||
+                    item.caption.toLowerCase().includes(state.searchTerm.toLowerCase()) ||
+                    item.theme.toLowerCase().includes(state.searchTerm.toLowerCase());
+                
+                const matchesTheme = state.selectedTheme === "All" || item.theme === state.selectedTheme;
+
+                return matchesSearch && matchesTheme;
+            });
+
+            statsDisplay.textContent = `Select, Copy, Execute. ${filteredData.length} Scripts Available.`;
+
+            if (filteredData.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                grid.innerHTML = filteredData.map(createCardHTML).join('');
+            }
+        }
+
+        // --- ACTIONS ---
+        function setTheme(theme) {
+            state.selectedTheme = theme;
+            renderFilters(); // Re-render buttons to update active state
+            renderGrid();
+        }
+
+        function resetFilters() {
+            state.searchTerm = "";
+            state.selectedTheme = "All";
+            searchInput.value = "";
+            renderFilters();
+            renderGrid();
+        }
+
+        // Copy functionality
+        window.copyText = function(btnElement, text, defaultLabel) {
+            // Create temporary element to copy from
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            
+            try {
+                // Execute copy
+                document.execCommand('copy');
+                
+                // Visual Feedback
+                const originalContent = btnElement.innerHTML;
+                const originalClasses = btnElement.className;
+                
+                // Switch to Success State
+                btnElement.className = "flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-200 w-full bg-green-500 text-white shadow-lg scale-105";
+                btnElement.innerHTML = `${Icons.check} Copied!`;
+                
+                // Revert after 2 seconds
+                setTimeout(() => {
+                    btnElement.className = originalClasses;
+                    btnElement.innerHTML = originalContent;
+                }, 2000);
+
+            } catch (err) {
+                console.error('Fallback copy failed', err);
+                alert("Failed to copy text manually.");
+            }
+            
+            document.body.removeChild(textArea);
+        };
+
+        // --- EVENT LISTENERS ---
+        searchInput.addEventListener('input', (e) => {
+            state.searchTerm = e.target.value;
+            renderGrid();
+        });
+
+        // --- INITIALIZATION ---
+        renderFilters();
+        renderGrid();
+
+    </script>
+</body>
+</html>
